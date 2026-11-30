@@ -365,6 +365,8 @@ export default function DashboardEventos() {
         const bazCafe = bazCredito == null ? null : r2(bazCredito * b.divisaoCafe);
         const bazHikari = bazCredito == null ? null : r2(bazCredito - bazCafe);
         const despCafe = r2(taxa + simples + pessoal + (tendaCafe || 0));
+        const liquido = r2(bruto - simples - taxa);
+        const custosEvento = r2(pessoal + (tendaCafe || 0));
         const m = v => v == null ? "a informar" : fmtMoeda2(v);
         const linha = (rot, v, o = {}) => (
           <tr key={rot} style={o.sep ? { borderTop: "2px solid #252d42" } : undefined}>
@@ -389,7 +391,7 @@ export default function DashboardEventos() {
         <div style={{ marginBottom: 24 }}>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
             <div style={cardStyle}><div style={cardLabel}>Faturamento do Café · {fmtDataBR(b.data)}</div><div style={cardValue}>{fmtMoeda2(bruto)}</div><div style={cardSub}>{b.vendasCafe.vendas} vendas · ticket médio {fmtMoeda2(r2(bruto / b.vendasCafe.vendas))}</div></div>
-            <div style={cardStyle}><div style={cardLabel}>Despesas do Café{b.tenda == null ? " (parciais)" : ""}</div><div style={cardValue}>{fmtMoeda2(despCafe)}</div><div style={cardSub}>{pct(despCafe)} do faturamento · 3 pessoas no evento</div></div>
+            <div style={cardStyle}><div style={cardLabel}>Custos do Café no evento{b.tenda == null ? " (parciais)" : ""}</div><div style={cardValue}>{fmtMoeda2(custosEvento)}</div><div style={cardSub}>pessoal e tenda · fora os {fmtMoeda2(r2(simples + taxa))} de Simples e taxas, já descontados do faturamento</div></div>
             <div style={cardStyle}><div style={cardLabel}>Bazaristas (10%)</div><div style={cardValue}>{m(bazCredito)}</div><div style={cardSub}>{bazInf.length} de {b.bazaristas.length} informados · divididos {fmtPct(b.divisaoCafe)} para cada</div></div>
           </div>
           <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>Bazar e festa de aniversário Hikari ({fmtDataBR(b.data)}, FP, dia inteiro): Café com 2 baristas freelancer e 1 colaboradora em hora extra; tenda alugada, montada e desmontada no mesmo dia; bazaristas passam 10% do que venderam bruto</div>
@@ -398,18 +400,19 @@ export default function DashboardEventos() {
               <thead><tr><th style={reservaThL}>DRE do Café no bazar</th><th style={reservaTh}>Valor</th><th style={reservaTh}>% faturamento</th></tr></thead>
               <tbody>
                 {linha("Créditos", null, { forte: true, titulo: true })}
+                {linha(`(+) Parte do Café nos ${fmtPct(b.bazaristaPct)} dos bazaristas (${fmtPct(b.divisaoCafe)}${bazCredito == null ? " do total" : ` de ${fmtMoeda2(bazCredito)}`}), sem descontos`, bazCafe)}
                 {linha(`(+) Faturamento bruto (${b.vendasCafe.origem})`, bruto)}
-                {linha(`(+) Parte do Café nos ${fmtPct(b.bazaristaPct)} dos bazaristas (${fmtPct(b.divisaoCafe)}${bazCredito == null ? " do total" : ` de ${fmtMoeda2(bazCredito)}`})`, bazCafe)}
-                {linha("(=) Total de créditos", r2(bruto + (bazCafe || 0)), { forte: true })}
-                {linha("Débitos", null, { forte: true, titulo: true, sep: true })}
-                {linha(`(−) Simples (${fmtPct(b.simplesPct)})`, -simples)}
-                {linha("(−) Taxas dos meios de pagamento", -taxa)}
-                {taxasF.filter(x => x.pct).map(x => linha(`${x.forma} (${fmtPct(x.pct)} sobre ${fmtMoeda2(x.valor)})`, -x.taxa, { sub: true, cor: "#94a3b8" }))}
+                {linha(`(−) Simples (${fmtPct(b.simplesPct)})`, -simples, { sub: true, cor: "#94a3b8" })}
+                {linha("(−) Taxas dos meios de pagamento", -taxa, { sub: true, cor: "#94a3b8" })}
+                {taxasF.filter(x => x.pct).map(x => linha(`${x.forma} (${fmtPct(x.pct)} sobre ${fmtMoeda2(x.valor)})`, -x.taxa, { sub: true, cor: "#64748b" }))}
+                {linha("(=) Faturamento líquido", liquido)}
+                {linha("(=) Total de créditos", r2(liquido + (bazCafe || 0)), { forte: true, sep: true })}
+                {linha("Débitos (custos do evento)", null, { forte: true, titulo: true, sep: true })}
                 {linha("(−) Pessoal (3 pessoas no evento)", -pessoal)}
                 {b.freelas.map(f => linha(`${f[0]} (diária)`, -f[1], { sub: true, cor: "#94a3b8" }))}
                 {linha("Colaboradora do Café (horas extras, VR, VT e FGTS)", -r2(he + c.vrDia + c.vtDia + fgts), { sub: true, cor: "#94a3b8" })}
                 {linha(`(−) Parte do Café na tenda (${fmtPct(b.divisaoCafe)} de ${m(b.tenda)})`, tendaCafe == null ? null : -tendaCafe)}
-                {linha(`(=) Total de débitos${b.tenda == null ? " (parcial)" : ""}`, -despCafe, { forte: true, sep: true, cor: "#f87171" })}
+                {linha(`(=) Total de débitos${b.tenda == null ? " (parcial)" : ""}`, -custosEvento, { forte: true, sep: true, cor: "#f87171" })}
               </tbody>
             </table>
             <div style={{ ...reservaNota, marginTop: 8, marginBottom: 0 }}>Colaboradora: horas extras {fmtMoeda2(c.valorHora)}/h × 2 (100%) × {c.horas} h = {fmtMoeda2(he)} · VR do dia {fmtMoeda2(c.vrDia)} · VT do dia {fmtMoeda2(c.vtDia)} · FGTS {fmtPct(c.fgtsPct)} sobre as horas extras = {fmtMoeda2(fgts)} · total {fmtMoeda2(r2(he + c.vrDia + c.vtDia + fgts))}</div>
