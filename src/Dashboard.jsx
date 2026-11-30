@@ -369,7 +369,7 @@ export default function DashboardEventos() {
         const linha = (rot, v, o = {}) => (
           <tr key={rot} style={o.sep ? { borderTop: "2px solid #252d42" } : undefined}>
             <td style={{ ...reservaTdL, fontWeight: o.forte ? 800 : 400, color: o.cor, paddingLeft: o.sub ? 32 : 12 }}>{rot}</td>
-            <td style={{ ...reservaTd, fontWeight: o.forte ? 800 : 400, color: o.cor }}>{m(v)}</td>
+            <td style={{ ...reservaTd, fontWeight: o.forte ? 800 : 400, color: o.cor }}>{o.titulo ? "" : m(v)}</td>
             <td style={{ ...reservaTd, color: "#94a3b8" }}>{v == null ? "" : pct(Math.abs(v))}</td>
           </tr>
         );
@@ -395,9 +395,13 @@ export default function DashboardEventos() {
           <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>Bazar e festa de aniversário Hikari ({fmtDataBR(b.data)}, FP, dia inteiro): Café com 2 baristas freelancer e 1 colaboradora em hora extra; tenda alugada, montada e desmontada no mesmo dia; bazaristas passam 10% do que venderam bruto</div>
           <div style={{ overflowX: "auto", marginBottom: 16 }}>
             <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 420 }}>
-              <thead><tr><th style={reservaThL}>Despesas do Café</th><th style={reservaTh}>Valor</th><th style={reservaTh}>% faturamento</th></tr></thead>
+              <thead><tr><th style={reservaThL}>DRE do Café no bazar</th><th style={reservaTh}>Valor</th><th style={reservaTh}>% faturamento</th></tr></thead>
               <tbody>
-                {linha(`Faturamento bruto (${b.vendasCafe.origem})`, bruto, { forte: true })}
+                {linha("Créditos", null, { forte: true, titulo: true })}
+                {linha(`(+) Faturamento bruto (${b.vendasCafe.origem})`, bruto)}
+                {linha(`(+) Parte do Café nos ${fmtPct(b.bazaristaPct)} dos bazaristas (${fmtPct(b.divisaoCafe)} de ${m(bazCredito)})`, bazCafe)}
+                {linha("(=) Total de créditos", r2(bruto + (bazCafe || 0)), { forte: true })}
+                {linha("Débitos", null, { forte: true, titulo: true, sep: true })}
                 {linha(`(−) Simples (${fmtPct(b.simplesPct)})`, -simples)}
                 {linha("(−) Taxas dos meios de pagamento", -taxa)}
                 {taxasF.filter(x => x.pct).map(x => linha(`${x.forma} (${fmtPct(x.pct)} sobre ${fmtMoeda2(x.valor)})`, -x.taxa, { sub: true, cor: "#94a3b8" }))}
@@ -405,7 +409,7 @@ export default function DashboardEventos() {
                 {b.freelas.map(f => linha(`${f[0]} (diária)`, -f[1], { sub: true, cor: "#94a3b8" }))}
                 {linha("Colaboradora do Café (horas extras, VR, VT e FGTS)", -r2(he + c.vrDia + c.vtDia + fgts), { sub: true, cor: "#94a3b8" })}
                 {linha(`(−) Parte do Café na tenda (${fmtPct(b.divisaoCafe)} de ${m(b.tenda)})`, tendaCafe == null ? null : -tendaCafe)}
-                {linha(`(=) Total de despesas do Café${b.tenda == null ? " (parcial)" : ""}`, -despCafe, { forte: true, sep: true, cor: "#f87171" })}
+                {linha(`(=) Total de débitos${b.tenda == null ? " (parcial)" : ""}`, -despCafe, { forte: true, sep: true, cor: "#f87171" })}
               </tbody>
             </table>
             <div style={{ ...reservaNota, marginTop: 8, marginBottom: 0 }}>Colaboradora: horas extras {fmtMoeda2(c.valorHora)}/h × 2 (100%) × {c.horas} h = {fmtMoeda2(he)} · VR do dia {fmtMoeda2(c.vrDia)} · VT do dia {fmtMoeda2(c.vtDia)} · FGTS {fmtPct(c.fgtsPct)} sobre as horas extras = {fmtMoeda2(fgts)} · total {fmtMoeda2(r2(he + c.vrDia + c.vtDia + fgts))}</div>
