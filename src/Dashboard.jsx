@@ -75,6 +75,21 @@ const EVENTOS = [
     creditosNaoUsados: 66.00,
   },
 ];
+// Bazar de aniversário Hikari (29/11/2026, FP, dia inteiro): Hikari e Café com operações independentes.
+// Aqui não há "resultado": é o levantamento das despesas e a divisão do que é compartilhado.
+const BAZAR = {
+  data: "2026-11-29",
+  vendasCafe: { total: 3052.74, vendas: 73, origem: "Saipos FP" },   // já está no faturamento da FP de 29/11 no R1
+  formas: [["Crédito", 1982.87], ["Débito", 764.50], ["Dinheiro", 191.00], ["Pix", 114.37]],
+  taxas: { "Crédito": 0.0319, "Débito": 0.0075, "Pix": 0.005, "Dinheiro": 0 },   // mesmas taxas Stone usadas no Pioneiro
+  simplesPct: 0.05,
+  freelas: [["Barista freelancer 1", 250.00], ["Barista freelancer 2", 250.00]],
+  colaboradora: { horas: 8, adicional: 1.00, valorHora: 11.42, vrDia: 53.21, vtDia: 18.76, fgtsPct: 0.08 },   // 30/11: valor da hora, VR e VT diários informados
+  tenda: null,             // aluguel da tenda (montada e desmontada em 29/11), a informar
+  divisaoCafe: 0.5,        // parte do Café nos custos e créditos compartilhados (provisório: meio a meio)
+  bazaristaPct: 0.10,      // cada bazarista passa 10% do que vendeu bruto no dia
+  bazaristas: [["Bazarista 01", null], ["Bazarista 02", null], ["Bazarista 03", null], ["Bazarista 04", null], ["Bazarista 05", null]],
+};
 const EVENTO_SIMPLES = 0.05;   // mesmo critério conservador dos onigiris (efetiva sem ST em set/26 foi 4,81%)
 
 // Resultado de um evento (mesma conta das abas de evento): bruto − Simples − taxas − repasse − custos
@@ -94,12 +109,13 @@ export default function DashboardEventos() {
     <div style={{ minHeight: "100vh", background: "#0d1117", color: "#e2e8f0", fontFamily: "'DM Sans', system-ui, sans-serif", padding: "24px 20px" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
       <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Eventos Hika.fe</div>
-      <div style={{ fontSize: 13, color: "#64748b", marginBottom: 16 }}>Resultado de cada evento, fora do dia a dia das lojas · atualizado até 22/11/2026</div>
+      <div style={{ fontSize: 13, color: "#64748b", marginBottom: 16 }}>Resultado de cada evento, fora do dia a dia das lojas · atualizado até 30/11/2026</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         <button style={tabBtn(tab === "geral")} onClick={() => setTab("geral")}>Visão geral</button>
         <button style={tabBtn(tab === "evento")} onClick={() => setTab("evento")}>Evento MDP</button>
         <button style={tabBtn(tab === "pioneiro")} onClick={() => setTab("pioneiro")}>Evento Pioneiro</button>
         <button style={tabBtn(tab === "wslb")} onClick={() => setTab("wslb")}>Workshop WS-LB</button>
+        <button style={tabBtn(tab === "bazar")} onClick={() => setTab("bazar")}>Bazar aniversário Hikari</button>
       </div>
       {tab === "geral" && (() => {
         const totSem = r2(EVENTOS.reduce((s, e) => s + resultadoEvento(e, true), 0)), totCom = r2(EVENTOS.reduce((s, e) => s + resultadoEvento(e), 0));
@@ -137,7 +153,7 @@ export default function DashboardEventos() {
             </tbody>
           </table>
         </div>
-        <div style={{ ...reservaNota, marginTop: 8 }}>WS-LB: sem freelancer / com freelancer</div>
+        <div style={{ ...reservaNota, marginTop: 8 }}>WS-LB: sem freelancer / com freelancer · Bazar aniversário Hikari (29/11) fica fora destes totais: Hikari e Café operaram separados e a aba dele é um levantamento de despesas, sem resultado</div>
       </div>
         );
       })()}
@@ -319,6 +335,122 @@ export default function DashboardEventos() {
             </div>
           );
         })}
+      </div>
+        );
+      })()}
+      {tab === "bazar" && (() => {
+        const b = BAZAR;
+        const fmtPct = p => (p * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
+        const taxasF = b.formas.map(f => ({ forma: f[0], valor: f[1], pct: b.taxas[f[0]], taxa: r2(f[1] * b.taxas[f[0]]) }));
+        const taxa = r2(taxasF.reduce((s, x) => s + x.taxa, 0));
+        const simples = r2(b.vendasCafe.total * b.simplesPct);
+        const c = b.colaboradora;
+        const he = r2(c.valorHora * (1 + c.adicional) * c.horas);
+        const fgts = r2(he * c.fgtsPct);
+        const colab = r2(he + c.vrDia + c.vtDia + fgts);
+        const freelas = r2(b.freelas.reduce((s, f) => s + f[1], 0));
+        const pessoal = r2(freelas + colab);
+        const tendaCafe = b.tenda == null ? null : r2(b.tenda * b.divisaoCafe);
+        const tendaHikari = b.tenda == null ? null : r2(b.tenda - tendaCafe);
+        const bazInformados = b.bazaristas.filter(x => x[1] != null);
+        const bazVendas = r2(bazInformados.reduce((s, x) => s + x[1], 0));
+        const bazCredito = r2(bazVendas * b.bazaristaPct);
+        const bazCafe = r2(bazCredito * b.divisaoCafe), bazHikari = r2(bazCredito - bazCafe);
+        const despCafe = r2(taxa + simples + pessoal + (tendaCafe || 0));
+        const m = v => v == null ? "a informar" : fmtMoeda2(v);
+        const corV = v => v == null ? COR_PENDENTE : undefined;
+        const ln = (rot, v, o = {}) => (
+          <tr key={rot} style={o.sep ? { borderTop: "2px solid #252d42" } : undefined}>
+            <td style={{ ...reservaTdL, fontWeight: o.forte ? 800 : 400, color: o.sub ? "#94a3b8" : undefined, paddingLeft: o.sub ? 32 : 12 }}>{rot}</td>
+            <td style={{ ...reservaTd, fontWeight: o.forte ? 800 : 400, color: o.cor || corV(v) || (o.sub ? "#94a3b8" : undefined) }}>{m(v)}</td>
+            <td style={{ ...reservaTd, color: "#94a3b8" }}>{o.obs || ""}</td>
+          </tr>
+        );
+        const ln3 = (rot, total, cafe, hikari, o = {}) => (
+          <tr key={rot} style={o.sep ? { borderTop: "2px solid #252d42" } : undefined}>
+            <td style={{ ...reservaTdL, fontWeight: o.forte ? 800 : 400, color: o.sub ? "#94a3b8" : undefined, paddingLeft: o.sub ? 32 : 12 }}>{rot}</td>
+            {[total, cafe, hikari].map((v, i) => <td key={i} style={{ ...reservaTd, fontWeight: o.forte ? 800 : 400, color: corV(v) || (o.sub ? "#94a3b8" : undefined) }}>{m(v)}</td>)}
+          </tr>
+        );
+        const passos = [
+          "Separar as vendas de cada operação (Café e Hikari), cada uma com o seu relatório: Saipos ou maquininha Stone, dividido por forma de pagamento.",
+          "Calcular a taxa de cada forma de pagamento: crédito 3,19%, débito 0,75%, Pix 0,5%, dinheiro sem taxa.",
+          "Calcular o imposto (Simples) de 5% sobre o que foi vendido com nota.",
+          "Listar as pessoas que trabalharam: freelancer pela diária combinada; colaboradora CLT pela hora extra (valor da hora × 2 no domingo/feriado, que é 100% a mais, × número de horas), mais VR e VT do dia e FGTS de 8% sobre a hora extra.",
+          "Separar o que é custo de cada operação (pessoal, insumos) do que é compartilhado (estrutura do evento, como a tenda).",
+          "Anotar cada bazarista com o valor vendido bruto no dia e calcular os 10% que ele deve passar.",
+          "Dividir o compartilhado pela regra combinada (hoje, meio a meio) e fazer o encontro de contas: quem pagou a mais recebe a diferença.",
+        ];
+        return (
+      <div style={painel}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: "#94a3b8", marginBottom: 4 }}>Bazar aniversário Hikari · {fmtDataBR(b.data)}</div>
+        <div style={reservaNota}>Hikari e Café tiveram operações independentes: aqui não há resultado do evento, só o levantamento das despesas e a divisão do que é compartilhado (tenda e créditos dos bazaristas) · as vendas do Café foram pelo {b.vendasCafe.origem} e já estão no faturamento da FP de {fmtDataBR(b.data)}</div>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+          <div style={cardStyle}><div style={cardLabel}>Vendas do Café</div><div style={cardValue}>{fmtMoeda2(b.vendasCafe.total)}</div><div style={cardSub}>{b.vendasCafe.vendas} vendas · ticket médio {fmtMoeda2(r2(b.vendasCafe.total / b.vendasCafe.vendas))}</div></div>
+          <div style={cardStyle}><div style={cardLabel}>Despesas do Café{b.tenda == null ? " (parcial)" : ""}</div><div style={{ ...cardValue, color: "#f87171" }}>{fmtMoeda2(despCafe)}</div><div style={cardSub}>taxas, Simples e pessoal{b.tenda == null ? " · falta a parte da tenda" : " · com a parte da tenda"}</div></div>
+          <div style={cardStyle}><div style={cardLabel}>Pessoal do Café</div><div style={cardValue}>{fmtMoeda2(pessoal)}</div><div style={cardSub}>3 pessoas no evento</div></div>
+          <div style={cardStyle}><div style={cardLabel}>Créditos dos bazaristas (10%)</div><div style={{ ...cardValue, color: bazInformados.length ? COR_ALEM : COR_PENDENTE }}>{bazInformados.length ? fmtMoeda2(bazCredito) : "a informar"}</div><div style={cardSub}>{bazInformados.length} de {b.bazaristas.length} bazaristas informados</div></div>
+        </div>
+
+        <div style={reservaSecao}>1. Vendas do Café e taxas</div>
+        <div style={{ overflowX: "auto", marginBottom: 8 }}>
+          <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 520 }}>
+            <thead><tr><th style={reservaThL}>Forma de pagamento</th><th style={reservaTh}>Vendido</th><th style={reservaTh}>% das vendas</th><th style={reservaTh}>Taxa</th><th style={reservaTh}>Valor da taxa</th></tr></thead>
+            <tbody>
+              {taxasF.map(x => (<tr key={x.forma}><td style={reservaTdL}>{x.forma}</td><td style={reservaTd}>{fmtMoeda2(x.valor)}</td><td style={{ ...reservaTd, color: "#94a3b8" }}>{(x.valor / b.vendasCafe.total * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%</td><td style={{ ...reservaTd, color: "#94a3b8" }}>{x.pct ? fmtPct(x.pct) : "sem taxa"}</td><td style={reservaTd}>{fmtMoeda2(x.taxa)}</td></tr>))}
+              <tr style={{ borderTop: "2px solid #252d42" }}><td style={{ ...reservaTdL, fontWeight: 800 }}>Total</td><td style={{ ...reservaTd, fontWeight: 800 }}>{fmtMoeda2(b.vendasCafe.total)}</td><td style={reservaTd}></td><td style={{ ...reservaTd, color: "#94a3b8" }}>{fmtPct(taxa / b.vendasCafe.total)} média</td><td style={{ ...reservaTd, fontWeight: 800 }}>{fmtMoeda2(taxa)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style={reservaSecao}>2. Despesas só do Café</div>
+        <div style={{ overflowX: "auto", marginBottom: 8 }}>
+          <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 520 }}>
+            <thead><tr><th style={reservaThL}>Despesa</th><th style={reservaTh}>Valor</th><th style={reservaTh}>Como foi calculado</th></tr></thead>
+            <tbody>
+              {ln("Taxas dos meios de pagamento", taxa, { obs: "tabela 1" })}
+              {ln(`Simples (${fmtPct(b.simplesPct)})`, simples, { obs: `${fmtPct(b.simplesPct)} × ${fmtMoeda2(b.vendasCafe.total)}` })}
+              {ln("Pessoal (3 pessoas)", pessoal, { forte: true })}
+              {b.freelas.map(f => ln(f[0], f[1], { sub: true, obs: "diária combinada" }))}
+              {ln("Colaboradora do Café", colab, { sub: true, obs: "soma das 4 linhas abaixo" })}
+              {ln(`Horas extras (${c.horas} h a ${fmtPct(c.adicional)})`, he, { sub: true, obs: `${fmtMoeda2(c.valorHora)}/h × 2 × ${c.horas} h` })}
+              {ln("Vale-refeição do dia", c.vrDia, { sub: true, obs: "VR diário" })}
+              {ln("Vale-transporte do dia", c.vtDia, { sub: true, obs: "VT diário (ida e volta)" })}
+              {ln(`FGTS (${fmtPct(c.fgtsPct)} sobre as horas extras)`, fgts, { sub: true, obs: `${fmtPct(c.fgtsPct)} × ${fmtMoeda2(he)}` })}
+              {ln("Parte do Café na tenda", tendaCafe, { obs: `${fmtPct(b.divisaoCafe)} do aluguel (tabela 3)` })}
+              {ln(`Total de despesas do Café${b.tenda == null ? " (parcial)" : ""}`, despCafe, { forte: true, sep: true, cor: "#f87171" })}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={reservaSecao}>3. Compartilhado entre Hikari e Café ({fmtPct(b.divisaoCafe)} para cada)</div>
+        <div style={{ overflowX: "auto", marginBottom: 8 }}>
+          <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 520 }}>
+            <thead><tr><th style={reservaThL}>Item</th><th style={reservaTh}>Total</th><th style={reservaTh}>Café</th><th style={reservaTh}>Hikari</th></tr></thead>
+            <tbody>
+              {ln3("Débito: aluguel da tenda (montada e desmontada em 29/11)", b.tenda, tendaCafe, tendaHikari)}
+              {ln3(`Crédito: ${fmtPct(b.bazaristaPct)} das vendas dos bazaristas`, bazInformados.length ? bazCredito : null, bazInformados.length ? bazCafe : null, bazInformados.length ? bazHikari : null)}
+              {ln3("Saldo (créditos − débitos)", b.tenda == null || !bazInformados.length ? null : r2(bazCredito - b.tenda), b.tenda == null || !bazInformados.length ? null : r2(bazCafe - tendaCafe), b.tenda == null || !bazInformados.length ? null : r2(bazHikari - tendaHikari), { forte: true, sep: true })}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={reservaSecao}>4. Bazaristas</div>
+        <div style={{ overflowX: "auto", marginBottom: 8 }}>
+          <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 420 }}>
+            <thead><tr><th style={reservaThL}>Bazarista</th><th style={reservaTh}>Vendas brutas em {fmtDataBR(b.data)}</th><th style={reservaTh}>A passar ({fmtPct(b.bazaristaPct)})</th></tr></thead>
+            <tbody>
+              {b.bazaristas.map(x => (<tr key={x[0]}><td style={reservaTdL}>{x[0]}</td><td style={{ ...reservaTd, color: corV(x[1]) }}>{m(x[1])}</td><td style={{ ...reservaTd, color: corV(x[1]) }}>{x[1] == null ? "a informar" : fmtMoeda2(r2(x[1] * b.bazaristaPct))}</td></tr>))}
+              <tr style={{ borderTop: "2px solid #252d42" }}><td style={{ ...reservaTdL, fontWeight: 800 }}>Total informado</td><td style={{ ...reservaTd, fontWeight: 800 }}>{fmtMoeda2(bazVendas)}</td><td style={{ ...reservaTd, fontWeight: 800 }}>{fmtMoeda2(bazCredito)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style={reservaSecao}>Como fazer o levantamento de um evento compartilhado</div>
+        <ol style={{ margin: "8px 0 0 20px", padding: 0, fontSize: 13, color: "#cbd5e1", lineHeight: 1.6 }}>
+          {passos.map((t, i) => <li key={i} style={{ marginBottom: 4 }}>{t}</li>)}
+        </ol>
+        <div style={{ ...reservaNota, marginTop: 12 }}>Valores em amarelo ainda faltam · a divisão meio a meio é provisória até ser confirmada</div>
       </div>
         );
       })()}
