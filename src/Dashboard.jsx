@@ -85,7 +85,7 @@ const BAZAR = {
   simplesPct: 0.05,
   freelas: [["Barista freelancer 1", 250.00], ["Barista freelancer 2", 250.00]],
   colaboradora: { horas: 8, adicional: 1.00, valorHora: 11.42, vrDia: 53.21, vtDia: 18.76, fgtsPct: 0.08 },   // 30/11: valor da hora, VR e VT diários informados
-  tenda: null,             // aluguel da tenda (montada e desmontada em 29/11), a informar
+  tenda: 750.00,           // aluguel da tenda (montada e desmontada em 29/11), informado em 30/11
   divisaoCafe: 0.5,        // parte do Café nos custos e créditos compartilhados (provisório: meio a meio)
   bazaristaPct: 0.10,      // cada bazarista passa 10% do que vendeu bruto no dia
   bazaristas: [["Bazarista 01", null], ["Bazarista 02", null], ["Bazarista 03", null], ["Bazarista 04", null], ["Bazarista 05", null]],
