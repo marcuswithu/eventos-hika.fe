@@ -403,14 +403,12 @@ export default function DashboardEventos() {
                 {taxasF.filter(x => x.pct).map(x => linha(`${x.forma} (${fmtPct(x.pct)} sobre ${fmtMoeda2(x.valor)})`, -x.taxa, { sub: true, cor: "#94a3b8" }))}
                 {linha("(−) Pessoal (3 pessoas no evento)", -pessoal)}
                 {b.freelas.map(f => linha(`${f[0]} (diária)`, -f[1], { sub: true, cor: "#94a3b8" }))}
-                {linha(`Colaboradora: horas extras (${c.horas} h a ${fmtPct(c.adicional)}: ${fmtMoeda2(c.valorHora)} × 2 × ${c.horas})`, -he, { sub: true, cor: "#94a3b8" })}
-                {linha("Colaboradora: vale-refeição do dia", -c.vrDia, { sub: true, cor: "#94a3b8" })}
-                {linha("Colaboradora: vale-transporte do dia", -c.vtDia, { sub: true, cor: "#94a3b8" })}
-                {linha(`Colaboradora: FGTS (${fmtPct(c.fgtsPct)} sobre as horas extras)`, -fgts, { sub: true, cor: "#94a3b8" })}
+                {linha("Colaboradora do Café (horas extras, VR, VT e FGTS)", -r2(he + c.vrDia + c.vtDia + fgts), { sub: true, cor: "#94a3b8" })}
                 {linha(`(−) Parte do Café na tenda (${fmtPct(b.divisaoCafe)} de ${m(b.tenda)})`, tendaCafe == null ? null : -tendaCafe)}
                 {linha(`(=) Total de despesas do Café${b.tenda == null ? " (parcial)" : ""}`, -despCafe, { forte: true, sep: true, cor: "#f87171" })}
               </tbody>
             </table>
+            <div style={{ ...reservaNota, marginTop: 8, marginBottom: 0 }}>Colaboradora: horas extras {fmtMoeda2(c.valorHora)}/h × 2 (100%) × {c.horas} h = {fmtMoeda2(he)} · VR do dia {fmtMoeda2(c.vrDia)} · VT do dia {fmtMoeda2(c.vtDia)} · FGTS {fmtPct(c.fgtsPct)} sobre as horas extras = {fmtMoeda2(fgts)} · total {fmtMoeda2(r2(he + c.vrDia + c.vtDia + fgts))}</div>
           </div>
           <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
             <div style={{ overflowX: "auto", flex: "2 1 380px" }}>
