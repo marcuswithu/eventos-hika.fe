@@ -413,6 +413,7 @@ export default function DashboardEventos() {
                 {linha("Colaboradora do Café (horas extras, VR, VT e FGTS)", -r2(he + c.vrDia + c.vtDia + fgts), { sub: true, cor: "#94a3b8" })}
                 {linha(`(−) Parte do Café na tenda (${fmtPct(b.divisaoCafe)} de ${m(b.tenda)})`, tendaCafe == null ? null : -tendaCafe)}
                 {linha(`(=) Total de débitos${b.tenda == null ? " (parcial)" : ""}`, -custosEvento, { forte: true, sep: true, cor: "#f87171" })}
+                {(() => { const res = r2(liquido + (bazCafe || 0) - custosEvento); return linha(`(=) Resultado (créditos − débitos, sem o custo dos produtos vendidos${bazCafe == null ? " e sem os bazaristas" : ""})`, res, { forte: true, sep: true, cor: corRes(res) }); })()}
               </tbody>
             </table>
             <div style={{ ...reservaNota, marginTop: 8, marginBottom: 0 }}>Colaboradora: horas extras {fmtMoeda2(c.valorHora)}/h × 2 (100%) × {c.horas} h = {fmtMoeda2(he)} · VR do dia {fmtMoeda2(c.vrDia)} · VT do dia {fmtMoeda2(c.vtDia)} · FGTS {fmtPct(c.fgtsPct)} sobre as horas extras = {fmtMoeda2(fgts)} · total {fmtMoeda2(r2(he + c.vrDia + c.vtDia + fgts))}</div>
