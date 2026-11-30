@@ -399,7 +399,7 @@ export default function DashboardEventos() {
               <tbody>
                 {linha("Créditos", null, { forte: true, titulo: true })}
                 {linha(`(+) Faturamento bruto (${b.vendasCafe.origem})`, bruto)}
-                {linha(`(+) Parte do Café nos ${fmtPct(b.bazaristaPct)} dos bazaristas (${fmtPct(b.divisaoCafe)} de ${m(bazCredito)})`, bazCafe)}
+                {linha(`(+) Parte do Café nos ${fmtPct(b.bazaristaPct)} dos bazaristas (${fmtPct(b.divisaoCafe)}${bazCredito == null ? " do total" : ` de ${fmtMoeda2(bazCredito)}`})`, bazCafe)}
                 {linha("(=) Total de créditos", r2(bruto + (bazCafe || 0)), { forte: true })}
                 {linha("Débitos", null, { forte: true, titulo: true, sep: true })}
                 {linha(`(−) Simples (${fmtPct(b.simplesPct)})`, -simples)}
